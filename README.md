@@ -4,20 +4,32 @@ Turn a dense, textured Tripo Studio export into an optimized static GLB, a side-
 
 **Experimental preset.** The development benchmark reduced four static meshes from 2.69–3.32 million triangles each to 14,234–15,984. Their front silhouette overlap with the originals was 98.67–99.39% under matched cameras. This measures projected shape in one view. Inspect the texture borders, silhouette and highlight changes in the comparison before using an output in a game.
 
-## What you can try
+## Supported exports
 
 Start with a trusted static Tripo HD Studio GLB exported at the highest traditional PBR texture setting. The current importer expects a single untransformed mesh node, one indexed triangle primitive and one opaque material. It supports the Studio EXT_meshopt_compression layout with float positions and UVs, signed normalized byte normals and tangents, 32-bit indices, an 8192² RGB base color and 4096² RGB metallic-roughness and tangent normal images. The preset expects normalized assets with at least 100,000 triangles.
 
 Other layouts, rigs, animations, separate moving parts, emission, transparency, material extensions and custom material factors are outside this first preset. The reducer can drop tiny disconnected islands. Some models need manual topology or UV repair. A failed check stops the job.
 
-## GitHub Actions preview
+## Optimize privately in your browser
 
-The manual workflow runs on a GitHub-hosted Linux machine. Its first hosted run still needs validation.
+You need a GitHub account and a trusted model. GitHub runs the processing. No desktop software or Tripo credentials are required for this route.
 
-1. Put the workflow on the default branch of a repository where you have write access. Use a private project for private art. Anyone with access to a repository can read its committed source assets.
-2. Commit a trusted GLB under `assets/`, for example `assets/input.glb`. The preset accepts a checked-in file under 100 MiB. The local ignore rules exclude models, so use `git add -f assets/input.glb` for a file you intend to share with the repository.
-3. Open **Actions → Optimize Studio GLB → Run workflow**. Select the branch containing the model and enter its path. The workflow only runs on manual dispatch.
-4. Download the **game-ready** artifact from the completed run. It expires after three days. Check the log for elapsed time and peak RAM.
+**Once:** Click [Use this template → Create a new repository](https://github.com/iguessweuseainow/TripoToGameReady/generate). Choose your own account, give the copy a name and select **Private**. Leave **Include all branches** off. Open your new copy and verify the **Private** badge before adding artwork.
+
+**For each model:**
+
+1. In **your private copy**, open **Releases → Draft a new release** (or **Create a new release**).
+2. Create a new tag such as `model-001` on the default branch. Attach exactly one trusted, self-contained `.glb` under **Attach binaries**. Wait for the upload to finish. Use a new tag for each model.
+3. Click **Publish release**. This starts the workflow automatically. GitHub calls it a release even inside a private project. Only people with repository access can see it.
+4. Open **Actions → Optimize Studio GLB** and click the newest run. When it succeeds, scroll to **Artifacts** and click **game-ready**. Unzip the download for `optimized.glb`, `comparison.jpg` and `audit.json`.
+
+The workflow accepts a single GLB up to 512 MiB as a release attachment. Large models may exceed runner memory. The private release holds the original until you remove the attachment. The output expires after three days. Repository readers can see the input, results and logs. Private runs count toward your GitHub Actions allowance.
+
+**Troubleshooting.** If no run appears, check that you published the release, the repo is private, and Actions is available. After a failure, open the failed step in Actions. If the wrong file was attached, publish a new release with one compatible GLB.
+
+### Alternative for checked-in models
+
+Under **Actions → Optimize Studio GLB → Run workflow**, supply a checked-in path under `assets/` smaller than 100 MiB. Files committed to public repositories are public. Release uploads never enter Git history. Automatic processing of releases is disabled in public repositories.
 
 ## Local run
 
