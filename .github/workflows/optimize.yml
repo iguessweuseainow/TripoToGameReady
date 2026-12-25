@@ -1,0 +1,68 @@
+name: Optimize Studio GLB
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: GLB committed under assets/ in this project
+        required: true
+        default: assets/input.glb
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  optimize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "4"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate asset path
+        env:
+          ASSET: ${{ inputs.asset }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          src = Path(os.environ["ASSET"]).resolve(strict=True)
+          if not src.is_relative_to(Path.cwd() / 'assets') or src.suffix.lower() != '.glb':
+              raise SystemExit('Choose a checked-in GLB under assets/')
+          if not src.is_file() or src.stat().st_size >= 100 * 1024**2:
+              raise SystemExit('Use a GLB smaller than 100 MiB')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Blender and mesh tools
+        run: |
+          set -euo pipefail
+          base=https://download.blender.org/release/Blender4.5
+          tarball=blender-4.5.3-linux-x64.tar.xz
+          curl -fsSL "$base/$tarball" -o "$RUNNER_TEMP/$tarball"
+          curl -fsSL "$base/blender-4.5.3.sha256" -o "$RUNNER_TEMP/checksums"
+          (cd "$RUNNER_TEMP" && grep -F " $tarball" checksums | sha256sum --check -)
+          tar -xf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-4.5.3-linux-x64" >> "$GITHUB_PATH"
+          python -m pip install --only-binary=:all: --target .deps -r requirements.txt
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Reduce, bake and reimport
+        env:
+          ASSET: ${{ inputs.asset }}
+        run: |
+          blender --version
+          /usr/bin/time -v python optimize.py "$ASSET" output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-ready
+          path: output/
+          if-no-files-found: error
+          retention-days: 3

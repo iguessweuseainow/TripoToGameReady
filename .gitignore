@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.deps/
+node_modules/
+*.glb
+*.gltf
+*.bin
+*.npz
+*.pixels
+*.blend*
+.env*
+output/
+delivery/
+*.log
+*.zip
+*.tgz
