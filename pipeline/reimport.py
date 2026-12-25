@@ -37,6 +37,8 @@ def audit(key):
     flat = tris.reshape(-1, 3)
     old = np.load(key + "_uv.npz")
     print("vertex check", np.max(np.abs(flat - old["v"])), flush=True)
+    if not np.array_equal(flat, old["v"]):
+        raise ValueError("Blender import changed triangle corner positions")
     np.savez(
         key + "_import.npz",
         v=flat,
@@ -57,9 +59,16 @@ def audit(key):
     geo = np.linalg.norm(
         np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1
     )
+    # glTF splits vertices at UV seams. Use the same exact-position indices
+    # as the edge check and pre-bake audit, without editing the imported mesh.
+    topology = bpy.data.meshes.new("Imported topology audit")
+    topology.from_pydata(welded.tolist(), [], ft.tolist())
+    topology.update()
     bm = bmesh.new()
-    bm.from_mesh(m)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-8)
+    bm.from_mesh(topology)
+    bpy.data.meshes.remove(topology)
+    if len(bm.verts) != len(welded) or len(bm.faces) != len(faces):
+        raise ValueError("Topology audit changed the vertex or face count")
     info = dict(
         file=path.name,
         bytes=path.stat().st_size,
